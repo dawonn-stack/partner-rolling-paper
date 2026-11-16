@@ -42,17 +42,17 @@ window.WARM_CONFIG = {
   ],
 
   SNACKS: [
-    { id: 'hotteok', name: '꿀호떡', img: 'assets/snack_hotteok.jpg', emoji: '🥞', tone: '#E9A86B',
+    { id: 'hotteok', name: '꿀호떡', img: 'snack_hotteok.jpg', emoji: '🥞', tone: '#E9A86B',
       line: '한 입 베어 물면 꿀처럼 번지는 고마움' },
-    { id: 'mandu', name: '손만두', img: 'assets/snack_mandu.jpg', emoji: '🥟', tone: '#E8C9A0',
+    { id: 'mandu', name: '손만두', img: 'snack_mandu.jpg', emoji: '🥟', tone: '#E8C9A0',
       line: '한 알 한 알 빚은 정성 어린 고마움' },
-    { id: 'hoppang', name: '호빵', img: 'assets/snack_hoppang.jpg', emoji: '🍡', tone: '#F0D6B8',
+    { id: 'hoppang', name: '호빵', img: 'snack_hoppang.jpg', emoji: '🍡', tone: '#F0D6B8',
       line: '속까지 따끈한 포근한 안부' },
-    { id: 'bungeoppang', name: '붕어빵', img: 'assets/snack_bungeoppang.jpg', emoji: '🐟', tone: '#D99A55',
+    { id: 'bungeoppang', name: '붕어빵', img: 'snack_bungeoppang.jpg', emoji: '🐟', tone: '#D99A55',
       line: '함께라서 더 바삭했던 한 해' },
-    { id: 'goguma', name: '군고구마', img: 'assets/snack_goguma.jpg', emoji: '🍠', tone: '#B5653F',
+    { id: 'goguma', name: '군고구마', img: 'snack_goguma.jpg', emoji: '🍠', tone: '#B5653F',
       line: '호호 불어 나눠 먹고 싶은 마음' },
-    { id: 'hotchoco', name: '핫초코', img: 'assets/snack_hotchoco.jpg', emoji: '☕', tone: '#8A5A3C',
+    { id: 'hotchoco', name: '핫초코', img: 'snack_hotchoco.jpg', emoji: '☕', tone: '#8A5A3C',
       line: '달콤하게 채워줄 내년의 에너지' },
   ],
 };
