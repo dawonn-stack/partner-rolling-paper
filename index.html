@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>온기를 나눠요 · 따끈따끈 롤링페이퍼 | 2026 Google Cloud Partner Appreciation Day</title>
+  <meta name="description" content="2026 Google Cloud Partner Appreciation Day — 따끈한 겨울 간식 카드에 고마운 마음을 담아 난로에 보관하는 롤링페이퍼" />
+  <meta name="theme-color" content="#FBF3E6" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="brand" id="brand-home" type="button" aria-label="처음으로">
+      <span class="brand-mark" aria-hidden="true">🔥</span>
+      <span>온기를 나눠요</span>
+    </button>
+    <span class="topbar-event" id="event-name"></span>
+  </header>
+
+  <main id="app">
+    <!-- 1. 첫 화면 -->
+    <section class="view view-home is-active" id="view-home" aria-labelledby="home-title">
+      <div class="home-copy">
+        <p class="eyebrow">따끈따끈 롤링페이퍼</p>
+        <h1 id="home-title">올 한 해의 고마움,<br />따끈하게 데워 전해요</h1>
+        <p class="lede">마음에 드는 겨울 간식 카드를 골라 100자 이내의 메시지를 적고,<br class="br-wide" /> 모두의 난로에 넣어주세요. 메시지가 모일수록 난로가 따뜻해져요.</p>
+        <div class="home-actions">
+          <button class="btn btn-primary" id="btn-start" type="button">온기 전하러 가기</button>
+          <button class="btn btn-ghost" id="btn-peek" type="button">난로 들여다보기</button>
+        </div>
+      </div>
+      <div class="home-stove">
+        <div class="stove-wrap" data-stove>
+          <div class="stove-glow"></div>
+          <img class="stove-img" src="assets/stove.jpg" alt="따뜻하게 불이 지펴진 무쇠 난로" />
+          <div class="steam steam-a"></div><div class="steam steam-b"></div><div class="steam steam-c"></div>
+        </div>
+        <div class="thermo" aria-live="polite">
+          <div class="thermo-bar"><span class="thermo-fill" data-thermo-fill></span></div>
+          <p><strong data-temp>20.0°C</strong> · <span data-count>0</span>개의 온기가 모였어요</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 간식 카드 고르기 -->
+    <section class="view view-pick" id="view-pick" aria-labelledby="pick-title">
+      <ol class="steps" aria-label="진행 단계">
+        <li class="is-current">간식 고르기</li><li>마음 적기</li><li>난로에 넣기</li>
+      </ol>
+      <h2 id="pick-title">어떤 간식에 마음을 담을까요?</h2>
+      <p class="sub">카드를 하나 골라주세요.</p>
+      <div class="snack-grid" id="snack-grid" role="radiogroup" aria-label="겨울 간식 카드"></div>
+      <div class="bar">
+        <button class="btn btn-ghost" type="button" data-go="home">이전</button>
+        <button class="btn btn-primary" id="btn-to-write" type="button" disabled>이 간식으로 할게요</button>
+      </div>
+    </section>
+
+    <!-- 3. 메시지 작성 -->
+    <section class="view view-write" id="view-write" aria-labelledby="write-title">
+      <ol class="steps" aria-label="진행 단계">
+        <li class="is-done">간식 고르기</li><li class="is-current">마음 적기</li><li>난로에 넣기</li>
+      </ol>
+      <h2 id="write-title">따끈한 마음을 적어주세요</h2>
+      <div class="write-layout">
+        <div class="preview-col">
+          <article class="msg-card msg-card-lg" id="preview-card" aria-label="카드 미리보기">
+            <div class="msg-card-art"><img id="preview-img" alt="" /></div>
+            <p class="msg-card-to" id="preview-to">모두에게</p>
+            <p class="msg-card-text" id="preview-text">여기에 메시지가 보여요</p>
+            <p class="msg-card-from" id="preview-from">— 보내는 분</p>
+          </article>
+          <button class="link-btn" type="button" data-go="pick">간식 바꾸기</button>
+        </div>
+
+        <form class="write-form" id="write-form" novalidate>
+          <fieldset class="field">
+            <legend>받는 분</legend>
+            <div class="chips" id="to-chips" role="radiogroup"></div>
+            <select id="to-company" class="input is-hidden" aria-label="받는 파트너사"></select>
+          </fieldset>
+
+          <label class="anon-toggle" for="anonymous">
+            <input type="checkbox" id="anonymous" />
+            <span class="anon-switch" aria-hidden="true"></span>
+            <span class="anon-copy">
+              <strong>익명으로 보내기</strong>
+              <small>카드에 이름과 소속이 표시되지 않고, 저장되지도 않아요</small>
+            </span>
+          </label>
+
+          <div class="field-row" id="sender-fields">
+            <label class="field">
+              <span>보내는 분 이름</span>
+              <input id="from-name" class="input" maxlength="20" autocomplete="name" placeholder="예) 홍길동" required />
+            </label>
+            <label class="field">
+              <span>소속</span>
+              <select id="from-company-select" class="input" required></select>
+              <input id="from-company-etc" class="input is-hidden" maxlength="30" placeholder="회사명을 입력해주세요" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>메시지 <em class="counter" id="counter">0 / 100</em></span>
+            <textarea id="message" class="input textarea" rows="4" maxlength="100"
+              placeholder="올 한 해 고마웠던 순간이나 내년을 향한 응원을 적어주세요." required></textarea>
+          </label>
+
+          <p class="form-error" id="form-error" role="alert"></p>
+          <div class="bar">
+            <button class="btn btn-ghost" type="button" data-go="pick">이전</button>
+            <button class="btn btn-primary" id="btn-submit" type="submit">🔥 난로에 넣기</button>
+          </div>
+          <p class="fineprint">익명이 아닌 경우 이름과 소속만 수집하며, 메시지는 행사 화면에 공개될 수 있어요.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. 난로 (보관함) -->
+    <section class="view view-stove" id="view-stove" aria-labelledby="stove-title">
+      <div class="stove-hero">
+        <div class="stove-wrap stove-wrap-lg" data-stove>
+          <div class="stove-glow"></div>
+          <img class="stove-img" src="assets/stove.jpg" alt="모두의 온기가 모인 난로" />
+          <div class="steam steam-a"></div><div class="steam steam-b"></div><div class="steam steam-c"></div>
+        </div>
+        <div class="stove-copy">
+          <p class="eyebrow">모두의 난로</p>
+          <h2 id="stove-title"><span data-count>0</span>개의 온기가 모였어요</h2>
+          <div class="thermo">
+            <div class="thermo-bar"><span class="thermo-fill" data-thermo-fill></span></div>
+            <p>난로 온도 <strong data-temp>20.0°C</strong></p>
+          </div>
+          <div class="home-actions">
+            <button class="btn btn-primary" type="button" data-go="pick" id="btn-again">한 장 더 쓰기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="basket-head">
+        <div class="basket-title">
+          <h3>난로 곁에 모인 카드</h3>
+          <p class="sort-note">최신순 · <span id="result-count">0</span>장</p>
+        </div>
+        <div class="filters" id="filters" role="radiogroup" aria-label="받는 분 필터"></div>
+      </div>
+      <div class="snack-tabs" id="snack-tabs" role="tablist" aria-label="간식별 보기"></div>
+      <ul class="basket" id="basket" aria-live="polite"></ul>
+      <p class="empty" id="empty">아직 카드가 없어요. 첫 온기를 전해주세요!</p>
+      <div class="more-wrap"><button class="btn btn-ghost is-hidden" id="btn-more" type="button">카드 더 보기</button></div>
+    </section>
+  </main>
+
+  <!-- 카드 읽기 -->
+  <dialog class="reader" id="reader">
+    <article class="msg-card msg-card-lg" id="reader-card">
+      <div class="msg-card-art"><img id="reader-img" alt="" /></div>
+      <p class="msg-card-to" id="reader-to"></p>
+      <p class="msg-card-text" id="reader-text"></p>
+      <p class="msg-card-from" id="reader-from"></p>
+    </article>
+    <button class="btn btn-ghost reader-close" id="reader-close" type="button">닫기</button>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
