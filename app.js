@@ -6,6 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const snackById = Object.fromEntries(CFG.SNACKS.map((s) => [s.id, s]));
 const params = new URLSearchParams(location.search);
 const isWall = params.get('mode') === 'wall';
+const isCarousel = params.get('mode') === 'carousel';
 
 const state = {
   view: 'home',
@@ -70,9 +71,9 @@ function go(view) {
   state.view = view;
   $$('.view').forEach((v) => v.classList.toggle('is-active', v.id === `view-${view}`));
   if (view === 'write') renderPreview();
-  if (view === 'stove' && !isWall) refreshStove();
+  if (view === 'stove' && !isWall && !isCarousel) refreshStove();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (!isWall) history.replaceState(null, '', view === 'home' ? location.pathname : `#${view}`);
+  if (!isWall && !isCarousel) history.replaceState(null, '', view === 'home' ? location.pathname : `#${view}`);
 }
 
 /* ---------- step 1: pick ---------- */
@@ -394,6 +395,197 @@ function startWall() {
   setInterval(loadCounts, 5 * 60_000);
 }
 
+// 전체화면 카루셀 (?mode=carousel): 전체 카드 순환 + 실시간 신규 카드 반영
+async function startCarousel() {
+  document.body.classList.add('is-carousel');
+  go('carousel');
+
+  // 간식 이미지 프리로드 (슬라이딩 중 깜빡임 방지)
+  CFG.SNACKS.forEach((s) => { const i = new Image(); i.src = s.img; });
+
+  const secParam = Number(params.get('sec'));
+  const duration = Number.isFinite(secParam) && secParam >= 2 && secParam <= 60 ? secParam * 1000 : 5000;
+  const order = params.get('order') || 'latest';
+  const toParam = params.get('to') || 'all';
+  const filterTo = ['all', 'google', 'partner'].includes(toParam) ? toParam : 'all';
+
+  let deck = [];
+  const seenIds = new Set();
+  let idx = 0;
+  let playing = true;
+  let elapsed = 0;
+  let lastTick = performance.now();
+  let activeEl = null;
+  let arrivalTimer = null;
+
+  const track = $('#carousel-track');
+  const emptyEl = $('#carousel-empty');
+  const counterEl = $('#carousel-counter');
+  const progressEl = $('#carousel-progress');
+  const toggleBtn = $('#carousel-toggle');
+  const arrivalEl = $('#carousel-arrival');
+  const stoveEl = $('#view-carousel [data-stove]');
+
+  function makeSlideEl(m) {
+    const snack = snackById[m.snack] || CFG.SNACKS[0];
+    return el('div', { class: 'carousel-slide' },
+      el('article', { class: 'msg-card carousel-card' },
+        el('div', { class: 'msg-card-art' }, snackImg(snack)),
+        el('div', { class: 'carousel-card-head' },
+          el('p', { class: 'msg-card-to' }, toLabel(m)),
+          m._isNew ? el('span', { class: 'carousel-new-tag' }, 'NEW') : null),
+        el('p', { class: 'msg-card-text' }, m.text),
+        el('p', { class: 'msg-card-from' }, fromLabel(m))));
+  }
+
+  function updateCounter() {
+    counterEl.textContent = deck.length ? `${idx + 1} / ${deck.length}` : '0 / 0';
+    emptyEl.classList.toggle('is-shown', deck.length === 0);
+  }
+
+  function showSlide(m, direction = 1, instant = false) {
+    const nextEl = makeSlideEl(m);
+    const prevEl = activeEl;
+    activeEl = nextEl;
+
+    if (instant || !prevEl) {
+      track.replaceChildren(nextEl);
+      nextEl.classList.add('no-anim', 'pos-center');
+      void nextEl.offsetWidth;
+      nextEl.classList.remove('no-anim');
+      return;
+    }
+
+    const enterClass = direction >= 0 ? 'pos-right' : 'pos-left';
+    const exitClass = direction >= 0 ? 'pos-left' : 'pos-right';
+    nextEl.classList.add('no-anim', enterClass);
+    track.append(nextEl);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      nextEl.classList.remove('no-anim', enterClass);
+      nextEl.classList.add('pos-center');
+      prevEl.classList.remove('pos-center');
+      prevEl.classList.add(exitClass);
+    }));
+
+    setTimeout(() => { if (prevEl.parentNode) prevEl.remove(); }, 760);
+  }
+
+  function step(delta) {
+    if (!deck.length) return;
+    if (deck.length === 1) { elapsed = 0; return; }
+    idx = (idx + delta + deck.length) % deck.length;
+    elapsed = 0;
+    showSlide(deck[idx], delta, false);
+    updateCounter();
+  }
+
+  function setPlaying(next) {
+    playing = next;
+    toggleBtn.textContent = playing ? '일시정지' : '재생';
+    toggleBtn.setAttribute('aria-label', playing ? '일시정지' : '재생');
+  }
+
+  function flashArrival() {
+    stoveEl.classList.remove('is-fed');
+    void stoveEl.offsetWidth;
+    stoveEl.classList.add('is-fed');
+    arrivalEl.classList.add('is-shown');
+    clearTimeout(arrivalTimer);
+    arrivalTimer = setTimeout(() => arrivalEl.classList.remove('is-shown'), 3200);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+
+  // 컨트롤 & 단축키
+  $('#carousel-prev').addEventListener('click', () => step(-1));
+  $('#carousel-next').addEventListener('click', () => step(1));
+  toggleBtn.addEventListener('click', () => setPlaying(!playing));
+  $('#carousel-fs').addEventListener('click', toggleFullscreen);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowRight') { e.preventDefault(); step(1); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    else if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.code === 'KeyF') { e.preventDefault(); toggleFullscreen(); }
+  });
+
+  // 3.5초 미조작 시 커서 및 하단 버튼 자동 숨김
+  let idleTimer;
+  const resetIdle = () => {
+    document.body.classList.remove('is-idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => document.body.classList.add('is-idle'), 3500);
+  };
+  ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach((ev) =>
+    window.addEventListener(ev, resetIdle, { passive: true }));
+  resetIdle();
+
+  // 행사장 스크린 절전 방지 (Wake Lock API)
+  const requestWakeLock = () => navigator.wakeLock?.request?.('screen').catch(() => {});
+  requestWakeLock();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') requestWakeLock();
+  });
+
+  // 초기 전체 카드 로드
+  try {
+    let all = await store.listAll({ to: filterTo });
+    if (order === 'oldest') all = [...all].reverse();
+    else if (order === 'shuffle') {
+      all = [...all];
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [all[i], all[j]] = [all[j], all[i]];
+      }
+    }
+    all.forEach((m) => seenIds.add(m.id));
+    deck = all;
+    if (deck.length) showSlide(deck[0], 1, true);
+    updateCounter();
+  } catch (e) {
+    console.error('카루셀 초기 로드 실패', e);
+    toast('카드를 불러오지 못했어요. 잠시 후 다시 시도해주세요.');
+  }
+
+  loadCounts();
+  setInterval(loadCounts, 5 * 60_000);
+
+  // 실시간 신규 카드 감지 (10초 간격): 도착 시 현재 카드 바로 다음 순서에 자동 삽입
+  store.watchNew((latest) => {
+    const incoming = latest.filter((m) => !seenIds.has(m.id)).reverse();
+    if (!incoming.length) return;
+    incoming.forEach((m) => { seenIds.add(m.id); m._isNew = true; });
+
+    const wasEmpty = deck.length === 0;
+    if (wasEmpty) {
+      deck.push(...incoming);
+      idx = 0;
+      showSlide(deck[0], 1, true);
+    } else {
+      deck.splice(idx + 1, 0, ...incoming);
+    }
+    updateCounter();
+    flashArrival();
+    loadCounts();
+  }, { to: filterTo, intervalMs: 10000 });
+
+  // 자동 슬라이드 루프
+  function loop(now) {
+    const dt = now - lastTick;
+    lastTick = now;
+    if (playing && deck.length > 1) {
+      elapsed += dt;
+      if (elapsed >= duration) step(1);
+    }
+    progressEl.style.width = deck.length > 1 ? `${Math.min(100, (elapsed / duration) * 100)}%` : '0%';
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
 /* ---------- init ---------- */
 async function init() {
   $('#event-name').textContent = CFG.EVENT_NAME;
@@ -416,6 +608,7 @@ async function init() {
   store = await createStore();
 
   if (isWall) { startWall(); return; }
+  if (isCarousel) { startCarousel(); return; }
   loadCounts(); // 첫 화면의 난로 온도·카드 수
   const hash = location.hash.slice(1);
   if (hash === 'stove' || hash === 'pick') go(hash);

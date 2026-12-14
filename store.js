@@ -2,8 +2,10 @@
 // 화면 코드는 아래 인터페이스만 사용합니다.
 //   add(msg)                         → 카드 1장 저장
 //   page({ to, snack, cursor })      → 최신순 카드 PAGE_SIZE장 + 다음 페이지 커서
+//   listAll({ to })                  → (카루셀 전용) 조건에 맞는 전체 카드 최신순 조회
 //   counts({ to })                   → { total, bySnack: { [snackId]: n } }
 //   watchLatest(cb)                  → (라이브 월 전용) 최신 PAGE_SIZE장 실시간 구독
+//   watchNew(cb, { to, intervalMs }) → (카루셀 전용) 신규 카드 실시간 감지용 최신 목록 구독
 //
 // local    → localStorage + BroadcastChannel (프로토타입/데모)
 // firebase → Cloud Firestore. 무료(Spark) 요금제의 하루 읽기 5만 건 안에서 운영되도록
@@ -77,7 +79,15 @@ function createLocalStore() {
       CFG.SNACKS.forEach((s) => (bySnack[s.id] = list.filter((m) => m.snack === s.id).length));
       return { total: list.length, bySnack };
     },
+    async listAll(f = {}) {
+      return all().filter((m) => matches(m, f));
+    },
     watchLatest(cb) { watchers.add(cb); cb(all().slice(0, PAGE)); return () => watchers.delete(cb); },
+    watchNew(cb, f = {}) {
+      const wrapped = () => cb(all().filter((m) => matches(m, f)).slice(0, PAGE));
+      watchers.add(wrapped);
+      return () => watchers.delete(wrapped);
+    },
   };
 }
 
@@ -130,9 +140,17 @@ async function createFirebaseStore() {
       ids.forEach((id, i) => (bySnack[id] = each[i]));
       return { total, bySnack };
     },
+    async listAll(f = {}) {
+      const snap = await fs.getDocs(fs.query(col, ...filters(f), fs.orderBy('createdAt', 'desc')));
+      return snap.docs.map(toItem);
+    },
     // 라이브 월 전용: 최초 PAGE_SIZE건 + 새 카드 1장당 1건
     watchLatest(cb) {
       const q = fs.query(col, ...filters(), fs.orderBy('createdAt', 'desc'), fs.limit(PAGE));
+      return fs.onSnapshot(q, (snap) => cb(snap.docs.map(toItem)));
+    },
+    watchNew(cb, f = {}) {
+      const q = fs.query(col, ...filters(f), fs.orderBy('createdAt', 'desc'), fs.limit(PAGE));
       return fs.onSnapshot(q, (snap) => cb(snap.docs.map(toItem)));
     },
   };
@@ -229,6 +247,25 @@ async function createSupabaseStore() {
       ids.forEach((id, i) => (bySnack[id] = each[i]));
       return { total, bySnack };
     },
+    // 카루셀 전용: 전체 카드 페이지 루프로 모두 수집
+    async listAll(f = {}) {
+      const BATCH = 200;
+      const MAX_TOTAL = 2000;
+      const out = [];
+      for (let offset = 0; offset < MAX_TOTAL; offset += BATCH) {
+        const p = buildFilterQuery(f);
+        p.set('select', 'id,snack,anonymous,from_name,from_company,to_type,to_company,text,created_at');
+        p.set('order', 'created_at.desc');
+        p.set('limit', String(BATCH));
+        p.set('offset', String(offset));
+        const res = await fetch(`${restUrl}?${p.toString()}`, { headers: baseHeaders });
+        if (!res.ok) throw new Error(`Supabase listAll failed: ${res.status}`);
+        const rows = await res.json();
+        out.push(...rows.map(toItem));
+        if (rows.length < BATCH) break;
+      }
+      return out;
+    },
     // 라이브 월(?mode=wall) 전용: 8초 간격 자동 새로고침
     watchLatest(cb) {
       let stopped = false;
@@ -243,6 +280,21 @@ async function createSupabaseStore() {
       };
       poll();
       const timer = setInterval(poll, 8000);
+      return () => { stopped = true; clearInterval(timer); };
+    },
+    // 카루셀(?mode=carousel) 전용: 10초 간격 신규 카드 감지
+    watchNew(cb, { to = 'all', intervalMs = 10000 } = {}) {
+      let stopped = false;
+      const poll = async () => {
+        if (stopped) return;
+        try {
+          const res = await this.page({ to, snack: 'all', cursor: 0 });
+          if (!stopped) cb(res.items);
+        } catch (e) {
+          console.error('Supabase 카루셀 실시간 갱신 실패', e);
+        }
+      };
+      const timer = setInterval(poll, intervalMs);
       return () => { stopped = true; clearInterval(timer); };
     },
   };

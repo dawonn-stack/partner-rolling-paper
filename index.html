@@ -155,6 +155,55 @@
       <p class="empty" id="empty">아직 카드가 없어요. 첫 온기를 전해주세요!</p>
       <div class="more-wrap"><button class="btn btn-ghost is-hidden" id="btn-more" type="button">카드 더 보기</button></div>
     </section>
+
+    <!-- 5. 전체화면 카루셀 (행사장 스크린: ?mode=carousel) -->
+    <section class="view view-carousel" id="view-carousel" aria-label="전체화면 롤링페이퍼 카루셀">
+      <div class="carousel-status">
+        <span class="carousel-arrival" id="carousel-arrival" aria-live="polite">✨ 새 온기가 도착했어요!</span>
+        <span class="carousel-live-pill"><span class="live-dot" aria-hidden="true"></span>실시간 연동</span>
+      </div>
+
+      <div class="carousel-grid">
+        <aside class="carousel-side">
+          <div class="stove-wrap carousel-stove" data-stove>
+            <div class="stove-glow"></div>
+            <img class="stove-img" src="stove.jpg" alt="모두의 온기가 모인 난로" />
+            <div class="steam steam-a"></div><div class="steam steam-b"></div><div class="steam steam-c"></div>
+          </div>
+          <h2 class="carousel-count"><span data-count>0</span>개의 온기가 모였어요</h2>
+          <div class="thermo carousel-thermo" aria-live="polite">
+            <div class="thermo-bar"><span class="thermo-fill" data-thermo-fill></span></div>
+            <p>난로 온도 <strong data-temp>20.0°C</strong></p>
+          </div>
+          <div class="carousel-qr">
+            <div class="carousel-qr-img">
+              <img src="qr-join.svg" alt="온기를 나눠요 참여 QR 코드" />
+            </div>
+            <div class="carousel-qr-copy">
+              <strong>지금 바로 참여해요</strong>
+              <p>QR 스캔 후 작성하면<br />화면에 바로 올라와요</p>
+              <span class="carousel-qr-url">partner-rolling-paper.vercel.app</span>
+            </div>
+          </div>
+        </aside>
+
+        <div class="carousel-stage">
+          <div class="carousel-track" id="carousel-track" aria-live="polite"></div>
+          <p class="empty carousel-empty" id="carousel-empty">아직 카드가 없어요. QR을 스캔해 첫 온기를 전해주세요!</p>
+        </div>
+      </div>
+
+      <footer class="carousel-footer">
+        <span class="carousel-counter" id="carousel-counter">0 / 0</span>
+        <div class="carousel-progress"><span class="carousel-progress-fill" id="carousel-progress"></span></div>
+        <div class="carousel-controls" id="carousel-controls">
+          <button class="carousel-ctrl-btn" id="carousel-prev" type="button" aria-label="이전 카드" title="이전 카드 (←)">←</button>
+          <button class="carousel-ctrl-btn" id="carousel-toggle" type="button" aria-label="일시정지" title="일시정지/재생 (Space)">일시정지</button>
+          <button class="carousel-ctrl-btn" id="carousel-next" type="button" aria-label="다음 카드" title="다음 카드 (→)">→</button>
+          <button class="carousel-ctrl-btn" id="carousel-fs" type="button" aria-label="전체화면" title="전체화면 전환 (F)">전체화면</button>
+        </div>
+      </footer>
+    </section>
   </main>
 
   <!-- 카드 읽기 -->
